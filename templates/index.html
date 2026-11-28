@@ -174,6 +174,26 @@
       box-shadow: 0 0 12px rgba(6, 182, 212, 0.25);
     }
 
+    @media all and (display-mode: standalone) {
+      #btn-tab-metrics,
+      #btn-tab-positions,
+      #btn-tab-dataset,
+      #page-metrics,
+      #page-positions,
+      #page-dataset {
+        display: none !important;
+      }
+    }
+
+    body.pwa-mode #btn-tab-metrics,
+    body.pwa-mode #btn-tab-positions,
+    body.pwa-mode #btn-tab-dataset,
+    body.pwa-mode #page-metrics,
+    body.pwa-mode #page-positions,
+    body.pwa-mode #page-dataset {
+      display: none !important;
+    }
+
     /* Tab Page Containers */
     .tab-page {
       display: none;
@@ -1528,7 +1548,7 @@
         </div>
         <div class="brand-titles">
           <h1>CALEB.AI <span class="badge">BIOMETRIC ENGINE</span></h1>
-          <p>ULTRALYTICS DEDICATED CLOUD INFERENCE // CALFACEDETECT</p>
+          <!-- Subtitle removed -->
         </div>
       </div>
 
@@ -2370,6 +2390,13 @@
 
     // Initialization
     document.addEventListener('DOMContentLoaded', () => {
+      const isPwa = window.matchMedia('(display-mode: standalone)').matches ||
+                    window.navigator.standalone === true ||
+                    new URLSearchParams(window.location.search).get('source') === 'pwa';
+      if (isPwa) {
+        document.body.classList.add('pwa-mode');
+        showMasterTab('page-scanner');
+      }
       initApiKey();
       checkEndpointStatus();
       initDragAndDrop();

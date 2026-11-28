@@ -2,7 +2,7 @@
   "name": "Caleb AI — Biometric Face Engine",
   "short_name": "Caleb AI",
   "description": "High-precision face detection and biometric identity verification powered by Ultralytics YOLO cloud vision.",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
