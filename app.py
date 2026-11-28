@@ -5,7 +5,7 @@ import json
 import base64
 import urllib.request
 import urllib.error
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, send_from_directory, make_response
 from PIL import Image, ImageDraw, ImageFont
 
 app = Flask(__name__)
@@ -231,6 +231,19 @@ def create_biometric_overlay(pil_img: Image.Image, detections: list, target_iden
 @app.route('/')
 def index():
     return render_template('index.html', default_endpoint=DEFAULT_ENDPOINT, target_identity=TARGET_IDENTITY)
+
+
+@app.route('/manifest.json')
+def manifest():
+    return send_from_directory('static', 'manifest.json', mimetype='application/json')
+
+
+@app.route('/sw.js')
+def service_worker():
+    response = make_response(send_from_directory('static', 'sw.js', mimetype='application/javascript'))
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Service-Worker-Allowed'] = '/'
+    return response
 
 
 @app.route('/api/status', methods=['GET'])

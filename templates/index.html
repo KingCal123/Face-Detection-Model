@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Caleb AI — Biometric Face Recognition Engine</title>
   
+  <!-- Progressive Web App (PWA) Manifest & Meta Tags -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#061017">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Caleb AI">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
+  
   <!-- Modern Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1544,6 +1553,10 @@
       </nav>
 
       <div class="nav-controls">
+        <button class="btn-secondary" id="btnInstallApp" onclick="installPwaApp()" style="display: none; align-items: center; gap: 6px; padding: 7px 14px; border-color: var(--teal); color: var(--teal); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; box-shadow: 0 0 12px rgba(45, 212, 191, 0.2);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          INSTALL APP
+        </button>
         <div class="status-indicator" id="endpointStatusBadge" title="Click to test endpoint connection" onclick="checkEndpointStatus()">
           <span class="status-led" id="statusLed"></span>
           <span id="statusLabel">CHECKING ENDPOINT...</span>
@@ -1629,6 +1642,10 @@
               <circle cx="12" cy="12" r="3"/>
             </svg>
             CAPTURE & LOAD
+          </button>
+          <button class="btn-secondary" id="btnFlipCamera" type="button" onclick="flipWebcamCamera()" style="border-radius: 30px; padding: 10px 16px; background: rgba(11, 27, 38, 0.9); font-size: 0.8rem; display: flex; align-items: center; gap: 6px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            <span>FLIP</span>
           </button>
         </div>
       </div>
@@ -2521,19 +2538,35 @@
       }
     }
 
-    // Webcam Handling
+    // Webcam & Phone Camera Handling (Front / Rear Camera)
+    let currentFacingMode = 'user'; // 'user' (selfie) or 'environment' (rear camera)
+
     async function startWebcam() {
       const video = document.getElementById('webcamVideo');
       try {
         webcamStream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+          video: {
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            facingMode: currentFacingMode
+          },
           audio: false
         });
         video.srcObject = webcamStream;
+        // Only mirror front selfie camera; do not mirror rear camera
+        video.style.transform = (currentFacingMode === 'user') ? 'scaleX(-1)' : 'none';
       } catch (err) {
         showToast('Camera access denied or unavailable: ' + err.message, 'error');
         switchInputMode('upload');
       }
+    }
+
+    async function flipWebcamCamera() {
+      currentFacingMode = (currentFacingMode === 'user') ? 'environment' : 'user';
+      stopWebcam();
+      await startWebcam();
+      const label = currentFacingMode === 'user' ? 'Front (Selfie)' : 'Rear (Back)';
+      showToast(`Camera flipped to ${label}`, 'success');
     }
 
     function stopWebcam() {
@@ -2553,9 +2586,12 @@
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
-      // Mirror image back to natural orientation
-      ctx.translate(canvas.width, 0);
-      ctx.scale(-1, 1);
+
+      if (currentFacingMode === 'user') {
+        // Mirror image back to natural orientation for selfie
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       
       const b64 = canvas.toDataURL('image/jpeg', 0.92);
@@ -2564,8 +2600,50 @@
 
       // Show preview inside dropzone and switch
       switchInputMode('upload');
-      showPreview(b64, 'Webcam_Snapshot.jpg');
+      showPreview(b64, 'Camera_Snapshot.jpg');
       showToast('Frame captured from camera', 'success');
+    }
+
+    // ========================================================
+    // PWA SERVICE WORKER & APP INSTALL PROMPT
+    // ========================================================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then((reg) => console.log('Service Worker Registered with scope:', reg.scope))
+          .catch((err) => console.warn('Service Worker registration failed:', err));
+      });
+    }
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const installBtn = document.getElementById('btnInstallApp');
+      if (installBtn) installBtn.style.display = 'flex';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const installBtn = document.getElementById('btnInstallApp');
+      if (installBtn) installBtn.style.display = 'none';
+      showToast('Caleb AI Mobile App installed successfully!', 'success');
+    });
+
+    async function installPwaApp() {
+      if (!deferredInstallPrompt) {
+        // Fallback instructions for iOS Safari or browsers where prompt was already handled
+        showToast('To install: Tap your browser Share (or Menu) button and select "Add to Home Screen"', 'normal');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('App installation started!', 'success');
+      }
+      deferredInstallPrompt = null;
+      const installBtn = document.getElementById('btnInstallApp');
+      if (installBtn) installBtn.style.display = 'none';
     }
 
     // Drag and Drop Handling
