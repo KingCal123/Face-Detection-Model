@@ -6,14 +6,14 @@ import base64
 import urllib.request
 import urllib.error
 from flask import Flask, render_template, request, jsonify, send_from_directory, make_response
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 32 * 1024 * 1024  # 32MB max upload limit
 
-DEFAULT_ENDPOINT = "https://predict-6afb3d9aba07484915b0492b-dproatj77a-nw.a.run.app/predict"
-HEALTH_ENDPOINT = "https://predict-6afb3d9aba07484915b0492b-dproatj77a-nw.a.run.app/health"
-ROOT_ENDPOINT = "https://predict-6afb3d9aba07484915b0492b-dproatj77a-nw.a.run.app/"
+DEFAULT_ENDPOINT = "https://predict-6b0c9c98230e943c234da150-dproatj77a-nw.a.run.app/predict"
+HEALTH_ENDPOINT = "https://predict-6b0c9c98230e943c234da150-dproatj77a-nw.a.run.app/health"
+ROOT_ENDPOINT = "https://predict-6b0c9c98230e943c234da150-dproatj77a-nw.a.run.app/"
 
 TARGET_IDENTITY = "Caleb"
 
@@ -349,12 +349,16 @@ def predict():
     # 5. Load and validate image locally with Pillow
     try:
         pil_img = Image.open(io.BytesIO(image_bytes))
+        pil_img = ImageOps.exif_transpose(pil_img)
         pil_img = pil_img.convert("RGB")
+        if max(pil_img.size) > 1280:
+            pil_img.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
         orig_w, orig_h = pil_img.size
         
         orig_io = io.BytesIO()
-        pil_img.save(orig_io, format='JPEG', quality=88)
-        orig_b64 = "data:image/jpeg;base64," + base64.b64encode(orig_io.getvalue()).decode('utf-8')
+        pil_img.save(orig_io, format='JPEG', quality=90)
+        image_bytes = orig_io.getvalue()
+        orig_b64 = "data:image/jpeg;base64," + base64.b64encode(image_bytes).decode('utf-8')
     except Exception as e:
         return jsonify({'success': False, 'error': f'Invalid image format: {str(e)}'}), 400
 
