@@ -1678,9 +1678,9 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="12 6 12 12 16 14"/></svg>
               CONFIDENCE THRESHOLD
             </span>
-            <span class="control-value" id="confValue">25%</span>
+            <span class="control-value" id="confValue">85%</span>
           </div>
-          <input type="range" id="confSlider" min="1" max="95" value="25" oninput="updateConf(this.value)">
+          <input type="range" id="confSlider" min="1" max="95" value="85" oninput="updateConf(this.value)">
         </div>
 
         <div class="control-row">
@@ -1745,7 +1745,7 @@
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
-          <button class="btn-secondary" id="btnRetryLowConf" type="button" onclick="retryAtLowConfidence()" style="display:none; border-color: var(--cyan-border); color: var(--cyan-bright); font-size: 0.72rem; padding: 5px 10px;">RETRY AT 10%</button>
+          <button class="btn-secondary" id="btnRetryLowConf" type="button" onclick="retryAtLowConfidence()" style="display:none; border-color: var(--cyan-border); color: var(--cyan-bright); font-size: 0.72rem; padding: 5px 10px;">RETRY AT 50%</button>
           <span class="banner-badge" id="bannerBadge">STANDBY</span>
         </div>
       </div>
@@ -2847,8 +2847,8 @@
     function retryAtLowConfidence() {
       const slider = document.getElementById('confSlider');
       if (slider) {
-        slider.value = 10;
-        updateConf(10);
+        slider.value = 50;
+        updateConf(50);
       }
       runBiometricInference();
     }
@@ -2903,7 +2903,7 @@
       const retryBtn = document.getElementById('btnRetryLowConf');
       if (retryBtn) {
         const curConf = parseInt(document.getElementById('confSlider').value, 10);
-        retryBtn.style.display = (data.total_faces === 0 && curConf > 10) ? 'inline-flex' : 'none';
+        retryBtn.style.display = (data.total_faces === 0 && curConf > 50) ? 'inline-flex' : 'none';
       }
 
       // 2. Telemetry KPIs

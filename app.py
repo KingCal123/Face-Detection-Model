@@ -316,9 +316,9 @@ def predict():
 
     # 3. Extract Confidence and IoU parameters
     try:
-        conf = float(request.form.get('conf', 0.25))
+        conf = float(request.form.get('conf', 0.85))
     except (ValueError, TypeError):
-        conf = 0.25
+        conf = 0.85
         
     try:
         iou = float(request.form.get('iou', 0.45))
@@ -398,12 +398,33 @@ def predict():
     except Exception as e:
         detections = []
 
-    # Filter detections based on conf
+    # Filter detections based on conf, geometry sanity, and Top-1 target identity lock
     valid_detections = []
     for d in detections:
         c = float(d.get('confidence', 0))
-        if c >= conf:
-            valid_detections.append(d)
+        box = d.get('box', {})
+        bw = float(box.get('x2', 0)) - float(box.get('x1', 0))
+        bh = float(box.get('y2', 0)) - float(box.get('y1', 0))
+        if c < conf or bw < 24 or bh < 24:
+            continue
+        aspect = bw / bh if bh > 0 else 0
+        if aspect < 0.45 or aspect > 2.2:
+            continue
+        valid_detections.append(d)
+
+    # Sort descending by confidence and keep at most the single top match for target_name
+    valid_detections.sort(key=lambda x: float(x.get('confidence', 0)), reverse=True)
+    filtered_detections = []
+    target_seen = False
+    for d in valid_detections:
+        d_name = str(d.get('name', '')).strip().lower()
+        if target_name.lower() in d_name:
+            if not target_seen:
+                filtered_detections.append(d)
+                target_seen = True
+        else:
+            filtered_detections.append(d)
+    valid_detections = filtered_detections
 
     # 8. Render Biometric Overlay & Extracted Face Crops with target identity
     annotated_b64, face_crops = create_biometric_overlay(pil_img, valid_detections, target_identity=target_name)
